@@ -2,37 +2,47 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Snake Citrus Edition</title>
     <style>
         :root { --neon: #39ff14; --berry: #ff00ff; }
         * { box-sizing: border-box; touch-action: none; }
+        
         body {
-            display: flex; justify-content: center; align-items: center;
-            min-height: 100vh; margin: 0; background-color: #0d0d0d;
-            color: white; font-family: sans-serif; flex-direction: column;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh; margin: 0; padding: 20px 0; /* Añadimos padding para que no pegue arriba */
+            background-color: #0d0d0d; color: white;
+            font-family: sans-serif;
+            overflow-y: auto; /* PERMITE SCROLL VERTICAL */
+            -webkit-overflow-scrolling: touch;
         }
+
         #musicBtn {
             background: black; color: var(--neon); border: 2px solid var(--neon);
             padding: 12px 25px; border-radius: 30px; cursor: pointer;
-            font-weight: bold; margin-bottom: 15px; box-shadow: 0 0 10px var(--neon);
+            font-weight: bold; margin-bottom: 10px; box-shadow: 0 0 10px var(--neon);
         }
+
         canvas {
             border: 4px solid var(--neon); background: #000;
-            max-width: 90vw; max-height: 45vh; box-shadow: 0 0 20px rgba(57, 255, 20, 0.2);
+            width: 90vw; max-width: 400px; /* Tamaño fijo pero responsive */
+            aspect-ratio: 1 / 1;
+            box-shadow: 0 0 20px rgba(57, 255, 20, 0.2);
         }
+
         .controls {
             display: grid; grid-template-columns: repeat(3, 1fr);
-            gap: 12px; margin-top: 25px;
+            gap: 10px; margin: 20px 0; /* Espacio para que no queden tan abajo */
         }
+
         .btn {
-            width: 75px; height: 75px; background: #222;
+            width: 70px; height: 70px; background: #222;
             border: 2px solid #444; border-radius: 15px;
             display: flex; justify-content: center; align-items: center;
-            font-size: 2rem; color: white;
+            font-size: 1.8rem; color: white;
             user-select: none; -webkit-tap-highlight-color: transparent;
         }
-        .btn:active { background: var(--neon); color: black; border-color: white; }
+        .btn:active { background: var(--neon); color: black; }
         .btn-up { grid-column: 2; }
         .btn-left { grid-column: 1; }
         .btn-down { grid-column: 2; }
@@ -42,7 +52,7 @@
 <body>
 
     <button id="musicBtn">🎵 PONER CITRUS!</button>
-    <h2 style="color: var(--neon)">Score: <span id="score">0</span></h2>
+    <h2 style="color: var(--neon); margin: 5px 0;">Score: <span id="score">0</span></h2>
     
     <canvas id="snakeGame" width="400" height="400"></canvas>
 
@@ -66,26 +76,22 @@
 
         const box = 20;
         let score = 0;
-        let snake = [{ x: 10 * box, y: 10 * box }];
-        let food = { x: Math.floor(Math.random()*19+1)*box, y: Math.floor(Math.random()*19+1)*box };
         let d;
+        let snake = [{ x: 10 * box, y: 10 * box }];
+        let food = spawnFood();
 
-        // --- ARREGLO DE MÚSICA ---
-        musicBtn.addEventListener('click', () => {
-            if (music.paused) {
-                music.play().catch(e => console.log("Error al reproducir:", e));
-                musicBtn.innerText = "⏸ PAUSAR";
-                musicBtn.style.borderColor = "var(--berry)";
-                musicBtn.style.color = "var(--berry)";
-            } else {
-                music.pause();
-                musicBtn.innerText = "🎵 PONER CITRUS!";
-                musicBtn.style.borderColor = "var(--neon)";
-                musicBtn.style.color = "var(--neon)";
-            }
-        });
+        function spawnFood() {
+            return {
+                x: Math.floor(Math.random() * 19 + 0.5) * box,
+                y: Math.floor(Math.random() * 19 + 0.5) * box
+            };
+        }
 
-        // --- ARREGLO DE BOTONES (TOUCH) ---
+        musicBtn.onclick = () => {
+            if (music.paused) { music.play(); musicBtn.innerText = "⏸ PAUSAR"; }
+            else { music.pause(); musicBtn.innerText = "🎵 PONER CITRUS!"; }
+        };
+
         function handleInput(dir) {
             if(dir == "LEFT" && d != "RIGHT") d = "LEFT";
             if(dir == "UP" && d != "DOWN") d = "UP";
@@ -96,15 +102,10 @@
         const btnIds = { 'up':'UP', 'down':'DOWN', 'left':'LEFT', 'right':'RIGHT' };
         Object.keys(btnIds).forEach(id => {
             const el = document.getElementById(id);
-            // Esto evita que el navegador se trabe o haga zoom
-            el.addEventListener('touchstart', (e) => {
-                e.preventDefault();
-                handleInput(btnIds[id]);
-            }, {passive: false});
+            el.addEventListener('touchstart', (e) => { e.preventDefault(); handleInput(btnIds[id]); }, {passive: false});
             el.addEventListener('mousedown', () => handleInput(btnIds[id]));
         });
 
-        // Teclado PC
         document.addEventListener("keydown", e => {
             if(e.keyCode == 37) handleInput("LEFT");
             if(e.keyCode == 38) handleInput("UP");
@@ -121,7 +122,7 @@
                 ctx.fillRect(snake[i].x, snake[i].y, box, box);
             }
 
-            ctx.fillStyle = "#ff00ff"; // Comida color Citrus
+            ctx.fillStyle = "#ff00ff";
             ctx.fillRect(food.x, food.y, box, box);
 
             let snakeX = snake[0].x;
@@ -135,21 +136,22 @@
             if(snakeX == food.x && snakeY == food.y) {
                 score++;
                 scoreElement.innerHTML = score;
-                food = { x: Math.floor(Math.random()*19+1)*box, y: Math.floor(Math.random()*19+1)*box };
+                food = spawnFood();
             } else {
-                snake.pop();
+                if(d) snake.pop();
             }
 
             let newHead = { x: snakeX, y: snakeY };
 
-            if(snakeX < 0 || snakeX >= canvas.width || snakeY < 0 || snakeY >= canvas.height || 
-               snake.some((seg, index) => index !== 0 && seg.x === newHead.x && seg.y === newHead.y)) {
+            // CORRECCIÓN DE COLISIÓN: Solo muere si sale de los límites reales (0 a 400)
+            if(d && (snakeX < 0 || snakeX >= canvas.width || snakeY < 0 || snakeY >= canvas.height || 
+               snake.some((seg) => seg.x === newHead.x && seg.y === newHead.y))) {
                 clearInterval(game);
                 alert("GAME OVER! Score: " + score);
                 location.reload();
             }
 
-            snake.unshift(newHead);
+            if(d) snake.unshift(newHead);
         }
 
         let game = setInterval(draw, 110);
